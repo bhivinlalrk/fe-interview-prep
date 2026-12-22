@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Alert, Button, Card, Field, Heading, Input, Stack
+} from '@chakra-ui/react';
 import { isRecord } from 'common/types';
 import { useAuth } from 'pages/auth/AuthProvider';
 import { DEMO_ACCOUNTS } from 'pages/auth/constants';
 import SessionSplash from 'pages/auth/components/SessionSplash';
-import 'pages/auth/auth.css';
 
 /** Router state is untyped (`unknown`), so the "from" location is narrowed before use. */
 const getRedirectTarget = (state: unknown): string => {
@@ -45,36 +47,56 @@ const LoginPage = () => {
   };
 
   return (
-    <section className="auth-login">
-      <h1>Log in</h1>
-      {expired && <p className="auth-notice" role="status">Your session has expired. Please log in again.</p>}
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="field">
-          <label htmlFor="username">Username</label>
-          <input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={submitting || !username || !password}>
-          {submitting ? 'Logging in…' : 'Log in'}
-        </button>
-      </form>
-      <p className="auth-demo">
-        Demo accounts:
+    <section className="mx-auto max-w-sm space-y-4">
+      <Heading as="h1" size="2xl">Log in</Heading>
+      {expired && (
+        <Alert.Root status="warning" role="status">
+          <Alert.Indicator />
+          <Alert.Title>Your session has expired. Please log in again.</Alert.Title>
+        </Alert.Root>
+      )}
+      <Card.Root asChild>
+        <form onSubmit={handleSubmit} noValidate>
+          <Card.Body>
+            <Stack gap="4">
+              <Field.Root required>
+                <Field.Label>Username</Field.Label>
+                <Input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+              </Field.Root>
+              <Field.Root required>
+                <Field.Label>Password</Field.Label>
+                <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field.Root>
+              {error && (
+                <Alert.Root status="error" role="alert" size="sm">
+                  <Alert.Indicator />
+                  <Alert.Title>{error}</Alert.Title>
+                </Alert.Root>
+              )}
+              <Button type="submit" colorPalette="blue" width="full" disabled={submitting || !username || !password}>
+                {submitting ? 'Logging in…' : 'Log in'}
+              </Button>
+            </Stack>
+          </Card.Body>
+        </form>
+      </Card.Root>
+      <div className="space-y-1 text-sm text-gray-600">
+        <p>Demo accounts:</p>
         {DEMO_ACCOUNTS.map((a) => (
-          <button
+          <Button
             key={a.username}
-            type="button"
-            className="auth-demo__fill"
+            variant="plain"
+            size="sm"
+            colorPalette="blue"
+            color="colorPalette.fg"
+            display="block"
+            px="0"
             onClick={() => { setUsername(a.username); setPassword(a.password); }}
           >
             {`${a.label} (${a.username} / ${a.password})`}
-          </button>
+          </Button>
         ))}
-      </p>
+      </div>
     </section>
   );
 };

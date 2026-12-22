@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import {
+  Button, Card, DataList, Stack, Text
+} from '@chakra-ui/react';
 import { authDiagnostics } from 'pages/auth/apiClient';
 import { fetchAdminStats, fetchMe, fetchOrders } from 'pages/auth/authApi';
 import { decodeToken } from 'pages/auth/token';
@@ -40,24 +43,28 @@ const SessionPanel = ({ isAdmin }: SessionPanelProps) => {
   };
 
   return (
-    <aside className="auth-panel" aria-label="Session tools">
-      <h2>Session</h2>
-      <dl>
-        <div>
-          <dt>Access token expires in</dt>
-          <dd>{secondsLeft(tokenStore.getAccessToken(), now)}</dd>
-        </div>
-        <div>
-          <dt>Refresh token expires in</dt>
-          <dd>{secondsLeft(tokenStore.getRefreshToken(), now)}</dd>
-        </div>
-      </dl>
-      <div className="auth-panel__actions">
-        <button type="button" onClick={() => tokenStore.setAccessToken('expired')}>Expire access token now</button>
-        <button type="button" onClick={fireParallel}>Fire 3 parallel requests</button>
-      </div>
-      {log && <p role="status">{log}</p>}
-    </aside>
+    <Card.Root as="aside" aria-label="Session tools" size="sm">
+      <Card.Header>
+        <Card.Title asChild><h2>Session</h2></Card.Title>
+      </Card.Header>
+      <Card.Body gap="4">
+        <DataList.Root orientation="horizontal" size="sm">
+          <DataList.Item>
+            <DataList.ItemLabel>Access token expires in</DataList.ItemLabel>
+            <DataList.ItemValue fontWeight="semibold" className="tabular-nums">{secondsLeft(tokenStore.getAccessToken(), now)}</DataList.ItemValue>
+          </DataList.Item>
+          <DataList.Item>
+            <DataList.ItemLabel>Refresh token expires in</DataList.ItemLabel>
+            <DataList.ItemValue fontWeight="semibold" className="tabular-nums">{secondsLeft(tokenStore.getRefreshToken(), now)}</DataList.ItemValue>
+          </DataList.Item>
+        </DataList.Root>
+        <Stack gap="2">
+          <Button size="sm" variant="outline" onClick={() => tokenStore.setAccessToken('expired')}>Expire access token now</Button>
+          <Button size="sm" colorPalette="blue" onClick={fireParallel}>Fire 3 parallel requests</Button>
+        </Stack>
+        {log && <Text role="status" textStyle="sm" color="fg.muted">{log}</Text>}
+      </Card.Body>
+    </Card.Root>
   );
 };
 

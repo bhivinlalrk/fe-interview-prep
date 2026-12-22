@@ -1,30 +1,44 @@
+import {
+  Alert, Card, Heading, HStack, SimpleGrid, Spinner, Stat, Text
+} from '@chakra-ui/react';
 import { fetchAdminStats } from 'pages/auth/authApi';
 import { useAuthedRequest } from 'pages/auth/useAuthedRequest';
-import 'pages/auth/auth.css';
 
 const AdminPage = () => {
   const stats = useAuthedRequest(fetchAdminStats);
 
   return (
-    <section>
-      <h1>Admin dashboard</h1>
-      {stats.status === 'loading' && <p role="status">Loading stats…</p>}
-      {stats.status === 'error' && <p className="error" role="alert">{stats.message}</p>}
+    <section className="space-y-4">
+      <Heading as="h1" size="2xl">Admin dashboard</Heading>
+      {stats.status === 'loading' && (
+        <HStack role="status" color="fg.muted">
+          <Spinner size="sm" />
+          <Text>Loading stats…</Text>
+        </HStack>
+      )}
+      {stats.status === 'error' && (
+        <Alert.Root status="error" role="alert">
+          <Alert.Indicator />
+          <Alert.Title>{stats.message}</Alert.Title>
+        </Alert.Root>
+      )}
       {stats.status === 'success' && (
-        <dl className="auth-stats" aria-label="Admin stats">
-          <div>
-            <dt>Users</dt>
-            <dd>{stats.data.totalUsers}</dd>
-          </div>
-          <div>
-            <dt>Orders</dt>
-            <dd>{stats.data.totalOrders}</dd>
-          </div>
-          <div>
-            <dt>Revenue</dt>
-            <dd>{`$${stats.data.revenue}`}</dd>
-          </div>
-        </dl>
+        <SimpleGrid columns={{ base: 1, sm: 3 }} gap="4" aria-label="Admin stats">
+          {[
+            ['Users', String(stats.data.totalUsers)],
+            ['Orders', String(stats.data.totalOrders)],
+            ['Revenue', `$${stats.data.revenue}`]
+          ].map(([label, value]) => (
+            <Card.Root key={label} size="sm">
+              <Card.Body>
+                <Stat.Root>
+                  <Stat.Label>{label}</Stat.Label>
+                  <Stat.ValueText>{value}</Stat.ValueText>
+                </Stat.Root>
+              </Card.Body>
+            </Card.Root>
+          ))}
+        </SimpleGrid>
       )}
     </section>
   );
