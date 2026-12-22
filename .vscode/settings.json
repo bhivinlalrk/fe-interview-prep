@@ -1,0 +1,11 @@
+{
+  // ESLint is the formatter here (airbnb style, no trailing commas, single quotes).
+  // Prettier's defaults conflict with those rules, so keep it out of this project.
+  "editor.formatOnSave": false,
+  "prettier.enable": false,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
+  "typescript.tsdk": "node_modules/typescript/lib"
+}
