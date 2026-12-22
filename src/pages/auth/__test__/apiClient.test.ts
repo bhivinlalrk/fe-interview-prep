@@ -65,3 +65,17 @@ describe('apiFetch with token refresh', () => {
     await expect(fetchAdminStats()).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe('tokenStore subscription', () => {
+  it('notifies subscribers when tokens change', () => {
+    const listener = vi.fn();
+    const unsubscribe = tokenStore.subscribe(listener);
+    tokenStore.setAccessToken('a');
+    tokenStore.setSession({ accessToken: 'b', refreshToken: 'r' });
+    tokenStore.clear();
+    expect(listener).toHaveBeenCalledTimes(3);
+    unsubscribe();
+    tokenStore.setAccessToken('c');
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+});

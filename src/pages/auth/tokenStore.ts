@@ -11,10 +11,20 @@ let accessToken: string | null = null;
 
 type Listener = () => void;
 const expiredListeners = new Set<Listener>();
+const changeListeners = new Set<Listener>();
+const emitChange = () => changeListeners.forEach((l) => l());
 
 export const tokenStore = {
+  /** For useSyncExternalStore: called whenever either token changes. */
+  subscribe: (listener: Listener): (() => void) => {
+    changeListeners.add(listener);
+    return () => { changeListeners.delete(listener); };
+  },
   getAccessToken: () => accessToken,
-  setAccessToken: (token: string) => { accessToken = token; },
+  setAccessToken: (token: string) => {
+    accessToken = token;
+    emitChange();
+  },
   getRefreshToken: (): string | null => {
     try {
       return window.localStorage.getItem(REFRESH_TOKEN_KEY);
@@ -29,6 +39,7 @@ export const tokenStore = {
     } catch {
       // Storage blocked: the session still works until the page is reloaded.
     }
+    emitChange();
   },
   clear: () => {
     accessToken = null;
@@ -37,6 +48,7 @@ export const tokenStore = {
     } catch {
       // Nothing stored.
     }
+    emitChange();
   }
 };
 

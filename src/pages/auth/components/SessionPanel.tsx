@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Button, Card, DataList, Stack, Text
 } from '@chakra-ui/react';
@@ -22,13 +22,20 @@ const secondsLeft = (token: string | null, now: number): string => {
   return `${Math.max(0, Math.round((payload.exp - now) / 1000))}s`;
 };
 
+/** Re-renders as soon as a token changes (refresh, logout, the expire button). */
+const useTokens = () => ({
+  accessToken: useSyncExternalStore(tokenStore.subscribe, tokenStore.getAccessToken),
+  refreshToken: useSyncExternalStore(tokenStore.subscribe, tokenStore.getRefreshToken)
+});
+
 interface SessionPanelProps {
   isAdmin: boolean;
 }
 
 /** Demo controls to show silent refresh without waiting 30 seconds. */
 const SessionPanel = ({ isAdmin }: SessionPanelProps) => {
-  const now = useNow(1000);
+  const now = useNow(1000); // time is the only thing that needs polling
+  const { accessToken, refreshToken } = useTokens();
   const [log, setLog] = useState<string | null>(null);
 
   const fireParallel = async () => {
@@ -51,11 +58,11 @@ const SessionPanel = ({ isAdmin }: SessionPanelProps) => {
         <DataList.Root orientation="horizontal" size="sm">
           <DataList.Item>
             <DataList.ItemLabel>Access token expires in</DataList.ItemLabel>
-            <DataList.ItemValue fontWeight="semibold" className="tabular-nums">{secondsLeft(tokenStore.getAccessToken(), now)}</DataList.ItemValue>
+            <DataList.ItemValue fontWeight="semibold" className="tabular-nums">{secondsLeft(accessToken, now)}</DataList.ItemValue>
           </DataList.Item>
           <DataList.Item>
             <DataList.ItemLabel>Refresh token expires in</DataList.ItemLabel>
-            <DataList.ItemValue fontWeight="semibold" className="tabular-nums">{secondsLeft(tokenStore.getRefreshToken(), now)}</DataList.ItemValue>
+            <DataList.ItemValue fontWeight="semibold" className="tabular-nums">{secondsLeft(refreshToken, now)}</DataList.ItemValue>
           </DataList.Item>
         </DataList.Root>
         <Stack gap="2">
