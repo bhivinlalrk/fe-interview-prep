@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { NAV_ITEMS } from 'app/navItems';
+import AuthStatus from 'app/AuthStatus';
 
 const Layout = () => (
   <div className="layout">
@@ -12,6 +13,7 @@ const Layout = () => (
           </NavLink>
         ))}
       </nav>
+      <AuthStatus />
     </header>
     <main className="layout__main">
       <Outlet />
