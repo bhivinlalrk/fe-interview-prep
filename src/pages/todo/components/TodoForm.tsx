@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Button, Input } from '@chakra-ui/react';
 
 interface TodoFormProps {
   onAdd: (title: string) => void;
@@ -15,15 +16,16 @@ const TodoForm = ({ onAdd }: TodoFormProps) => {
   };
 
   return (
-    <form className="todo-form" onSubmit={handleSubmit}>
-      <label htmlFor="new-todo" className="visually-hidden">New todo</label>
-      <input
+    <form className="flex gap-2" onSubmit={handleSubmit}>
+      <label htmlFor="new-todo" className="sr-only">New todo</label>
+      <Input
         id="new-todo"
+        bg="white"
         placeholder="What needs to be done?"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <button type="submit">Add</button>
+      <Button type="submit" colorPalette="blue">Add</Button>
     </form>
   );
 };

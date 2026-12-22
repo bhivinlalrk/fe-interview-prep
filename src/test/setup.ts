@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import 'test/polyfills';
 
 // jsdom's CSS parser doesn't understand `@layer`, which Chakra's injected styles use.
 // It logs (but otherwise ignores) every such stylesheet; drop only that message.

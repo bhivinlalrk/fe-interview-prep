@@ -1,6 +1,7 @@
 import {
   memo, useState, type FormEvent, type KeyboardEvent
 } from 'react';
+import { Button, Checkbox, Input } from '@chakra-ui/react';
 import type { Todo } from 'pages/todo/types';
 
 interface TodoItemProps {
@@ -34,11 +35,12 @@ const TodoItem = ({
 
   if (isEditing) {
     return (
-      <li className="todo-item">
-        <form className="todo-item__edit" onSubmit={save}>
-          <label htmlFor={`edit-${todo.id}`} className="visually-hidden">Edit todo</label>
-          <input
+      <li className="px-3 py-2">
+        <form onSubmit={save}>
+          <label htmlFor={`edit-${todo.id}`} className="sr-only">Edit todo</label>
+          <Input
             id={`edit-${todo.id}`}
+            size="sm"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -52,13 +54,23 @@ const TodoItem = ({
   }
 
   return (
-    <li className={`todo-item${todo.completed ? ' todo-item--done' : ''}`}>
-      <label className="todo-item__label">
-        <input type="checkbox" checked={todo.completed} onChange={() => onToggle(todo.id)} />
-        <span>{todo.title}</span>
-      </label>
-      <button type="button" onClick={startEditing} aria-label={`Edit ${todo.title}`}>Edit</button>
-      <button type="button" onClick={() => onDelete(todo.id)} aria-label={`Delete ${todo.title}`}>Delete</button>
+    <li className="flex items-center gap-2 px-3 py-2">
+      <Checkbox.Root
+        flex="1"
+        colorPalette="blue"
+        checked={todo.completed}
+        onCheckedChange={() => onToggle(todo.id)}
+      >
+        <Checkbox.HiddenInput />
+        <Checkbox.Control />
+        <Checkbox.Label className={todo.completed ? 'text-gray-400 line-through' : undefined}>
+          {todo.title}
+        </Checkbox.Label>
+      </Checkbox.Root>
+      <Button size="xs" variant="ghost" onClick={startEditing} aria-label={`Edit ${todo.title}`}>Edit</Button>
+      <Button size="xs" variant="ghost" colorPalette="red" onClick={() => onDelete(todo.id)} aria-label={`Delete ${todo.title}`}>
+        Delete
+      </Button>
     </li>
   );
 };

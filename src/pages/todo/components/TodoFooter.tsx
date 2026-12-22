@@ -1,3 +1,4 @@
+import { Button, ButtonGroup, Text } from '@chakra-ui/react';
 import { FILTERS } from 'pages/todo/constants';
 import type { TodoFilter } from 'pages/todo/types';
 
@@ -12,28 +13,26 @@ interface TodoFooterProps {
 const TodoFooter = ({
   activeCount, completedCount, filter, onFilterChange, onClearCompleted
 }: TodoFooterProps) => (
-  <footer className="todo-footer">
-    <span aria-live="polite">
-      {activeCount}
-      {' '}
-      {activeCount === 1 ? 'item' : 'items'}
-      {' left'}
-    </span>
-    <div role="group" aria-label="Filter todos" className="todo-footer__filters">
+  <footer className="flex flex-wrap items-center justify-between gap-3">
+    <Text textStyle="sm" color="fg.muted" aria-live="polite">
+      {`${activeCount} ${activeCount === 1 ? 'item' : 'items'} left`}
+    </Text>
+    <ButtonGroup size="xs" attached variant="outline" role="group" aria-label="Filter todos">
       {FILTERS.map(({ value, label }) => (
-        <button
+        <Button
           key={value}
-          type="button"
           aria-pressed={filter === value}
+          variant={filter === value ? 'solid' : 'outline'}
+          colorPalette={filter === value ? 'blue' : 'gray'}
           onClick={() => onFilterChange(value)}
         >
           {label}
-        </button>
+        </Button>
       ))}
-    </div>
-    <button type="button" onClick={onClearCompleted} disabled={completedCount === 0}>
+    </ButtonGroup>
+    <Button size="xs" variant="ghost" onClick={onClearCompleted} disabled={completedCount === 0}>
       Clear completed
-    </button>
+    </Button>
   </footer>
 );
 
