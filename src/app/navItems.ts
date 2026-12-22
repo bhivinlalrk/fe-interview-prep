@@ -4,5 +4,6 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/todo', label: 'Q1 Todo' }
+  { to: '/todo', label: 'Q1 Todo' },
+  { to: '/search', label: 'Q2 Search' }
 ];
