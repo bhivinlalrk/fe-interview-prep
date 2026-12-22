@@ -24,7 +24,7 @@ Vite, React 18, React Router 6, react-hook-form + yup, Vitest, Testing Library, 
 | # | Question | Page | PR link |
 | --- | --- | --- | --- |
 | 1 | Todo App | `/todo` | [#1](https://github.com/bhivinlalrk/fe-interview-prep/pull/1) |
-| 2 | Live Search | `/search` | |
+| 2 | Live Search | `/search` | [#2](https://github.com/bhivinlalrk/fe-interview-prep/pull/2) |
 | 3 | Registration Wizard | `/wizard` | |
 | 4 | Data Table | `/table` | |
 | 5 | Login & Session Handling | `/login` | |
