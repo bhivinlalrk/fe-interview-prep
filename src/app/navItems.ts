@@ -3,4 +3,6 @@ export interface NavItem {
   label: string;
 }
 
-export const NAV_ITEMS: readonly NavItem[] = [];
+export const NAV_ITEMS: readonly NavItem[] = [
+  { to: '/todo', label: 'Q1 Todo' }
+];
