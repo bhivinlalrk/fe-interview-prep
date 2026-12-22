@@ -3,6 +3,7 @@ import Layout from 'app/Layout';
 import Home from 'app/Home';
 import TodoPage from 'pages/todo/components/TodoPage';
 import SearchPage from 'pages/search/components/SearchPage';
+import WizardPage from 'pages/wizard/components/WizardPage';
 
 export const routes: RouteObject[] = [
   {
@@ -11,7 +12,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Home /> },
       { path: 'todo', element: <TodoPage /> },
-      { path: 'search', element: <SearchPage /> }
+      { path: 'search', element: <SearchPage /> },
+      { path: 'wizard', element: <WizardPage /> }
     ]
   }
 ];
