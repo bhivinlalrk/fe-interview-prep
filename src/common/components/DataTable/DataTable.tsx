@@ -8,6 +8,7 @@ import {
   withFilter, withPage, withPageSize, withSearch, withSort
 } from 'common/components/DataTable/view';
 import TableSearch from 'common/components/DataTable/TableSearch';
+import { useStableValue } from 'common/hooks/useStableValue';
 
 interface DataTableProps<T> {
   rows: readonly T[];
@@ -28,10 +29,19 @@ const SORT_ICON = { asc: '▲', desc: '▼' } as const;
 function DataTable<T>({
   rows, columns, getRowId, view, onViewChange, caption
 }: DataTableProps<T>) {
+  // The view is re-parsed from the URL on every navigation, so `sort` and `filters`
+  // are new objects even when only the page changed. Keep them stable by content,
+  // otherwise the memo below would re-filter and re-sort on every page change.
+  const sort = useStableValue(view.sort, view.sort ? `${view.sort.key}:${view.sort.direction}` : '');
+  const filters = useStableValue(
+    view.filters,
+    JSON.stringify(Object.entries(view.filters).sort(([a], [b]) => a.localeCompare(b)))
+  );
+
   // Memoised in two layers, so changing page doesn't re-filter or re-sort.
   const processed = useMemo(
-    () => sortRows(filterRows(rows, columns, view.filters, view.search), columns, view.sort),
-    [rows, columns, view.filters, view.search, view.sort]
+    () => sortRows(filterRows(rows, columns, filters, view.search), columns, sort),
+    [rows, columns, filters, view.search, sort]
   );
   const page = useMemo(() => paginate(processed, view.page, view.pageSize), [processed, view.page, view.pageSize]);
 
