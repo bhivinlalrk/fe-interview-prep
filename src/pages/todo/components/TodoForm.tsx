@@ -1,29 +1,36 @@
-import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { Button, Field, Input } from '@chakra-ui/react';
+import { todoTitleSchema, type TodoTitleValues } from 'pages/todo/validate';
 
 interface TodoFormProps {
   onAdd: (title: string) => void;
 }
 
 const TodoForm = ({ onAdd }: TodoFormProps) => {
-  const [title, setTitle] = useState('');
+  const {
+    register, handleSubmit, reset, formState: { errors }
+  } = useForm<TodoTitleValues>({
+    resolver: yupResolver(todoTitleSchema),
+    defaultValues: { title: '' }
+  });
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!title.trim()) return;
+  // Only runs when the schema passes, so blank titles never reach onAdd.
+  const onSubmit = ({ title }: TodoTitleValues) => {
     onAdd(title);
-    setTitle('');
+    reset();
   };
 
   return (
-    <form className="todo-form" onSubmit={handleSubmit}>
-      <label htmlFor="new-todo" className="visually-hidden">New todo</label>
-      <input
-        id="new-todo"
-        placeholder="What needs to be done?"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <button type="submit">Add</button>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <Field.Root invalid={Boolean(errors.title)}>
+        <Field.Label className="sr-only">New todo</Field.Label>
+        <div className="flex w-full gap-2">
+          <Input bg="white" placeholder="What needs to be done?" autoComplete="off" {...register('title')} />
+          <Button type="submit" colorPalette="blue">Add</Button>
+        </div>
+        <Field.ErrorText role="alert">{errors.title?.message}</Field.ErrorText>
+      </Field.Root>
     </form>
   );
 };

@@ -1,43 +1,16 @@
-export type Role = 'admin' | 'user';
+import type { InferType } from 'yup';
+import type {
+  adminStatsSchema, loginResponseSchema, orderSchema, refreshResponseSchema, tokenPayloadSchema, userSchema
+} from 'pages/auth/schemas';
 
-export interface User {
-  id: number;
-  username: string;
-  name: string;
-  role: Role;
-}
-
-export interface Order {
-  id: string;
-  item: string;
-  total: number;
-  status: 'pending' | 'shipped' | 'delivered';
-}
-
-export interface AdminStats {
-  totalUsers: number;
-  totalOrders: number;
-  revenue: number;
-}
-
-export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
-  user: User;
-}
-
-export interface RefreshResponse {
-  accessToken: string;
-}
-
-export type TokenType = 'access' | 'refresh';
-
-export interface TokenPayload {
-  sub: number;
-  role: Role;
-  type: TokenType;
-  /** Expiry as epoch milliseconds. */
-  exp: number;
-}
+/** Derived from the schemas that validate the same data at runtime. */
+export type User = InferType<typeof userSchema>;
+export type Role = User['role'];
+export type Order = InferType<typeof orderSchema>;
+export type AdminStats = InferType<typeof adminStatsSchema>;
+export type LoginResponse = InferType<typeof loginResponseSchema>;
+export type RefreshResponse = InferType<typeof refreshResponseSchema>;
+export type TokenPayload = InferType<typeof tokenPayloadSchema>;
+export type TokenType = TokenPayload['type'];
 
 export type AuthStatus = 'restoring' | 'authenticated' | 'anonymous';

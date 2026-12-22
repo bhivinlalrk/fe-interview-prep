@@ -1,5 +1,8 @@
+import { Badge } from '@chakra-ui/react';
 import type { ColumnDef } from 'common/components/DataTable/types';
 import type { UserRow } from 'pages/table/types';
+
+const ROLE_COLORS: Record<string, string> = { admin: 'red', moderator: 'orange', user: 'gray' };
 
 /**
  * Defined at module level so the array keeps the same identity across renders;
@@ -27,7 +30,7 @@ export const USER_COLUMNS: readonly ColumnDef<UserRow>[] = [
     accessor: (u) => u.role,
     sortable: true,
     filter: { type: 'select', options: ['admin', 'moderator', 'user'] },
-    cell: (u) => <span className={`badge badge--${u.role}`}>{u.role}</span>
+    cell: (u) => <Badge colorPalette={ROLE_COLORS[u.role] ?? 'gray'}>{u.role}</Badge>
   },
   {
     key: 'department', header: 'Department', accessor: (u) => u.department, sortable: true, filter: { type: 'select' }

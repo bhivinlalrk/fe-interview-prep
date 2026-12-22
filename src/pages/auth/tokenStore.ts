@@ -8,13 +8,29 @@ import { REFRESH_TOKEN_KEY } from 'pages/auth/constants';
  * the browser can't set one, so this is the documented trade-off.
  */
 let accessToken: string | null = null;
+/**
+ * Bumped on every login, logout and cross-tab switch. A refresh that started
+ * in an older session must not store its token in the new one.
+ */
+let sessionId = 0;
 
 type Listener = () => void;
 const expiredListeners = new Set<Listener>();
+const changeListeners = new Set<Listener>();
+const emitChange = () => changeListeners.forEach((l) => l());
 
 export const tokenStore = {
+  /** For useSyncExternalStore: called whenever either token changes. */
+  subscribe: (listener: Listener): (() => void) => {
+    changeListeners.add(listener);
+    return () => { changeListeners.delete(listener); };
+  },
+  getSessionId: () => sessionId,
   getAccessToken: () => accessToken,
-  setAccessToken: (token: string) => { accessToken = token; },
+  setAccessToken: (token: string) => {
+    accessToken = token;
+    emitChange();
+  },
   getRefreshToken: (): string | null => {
     try {
       return window.localStorage.getItem(REFRESH_TOKEN_KEY);
@@ -23,20 +39,30 @@ export const tokenStore = {
     }
   },
   setSession: (tokens: { accessToken: string; refreshToken: string }) => {
+    sessionId += 1;
     accessToken = tokens.accessToken;
     try {
       window.localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
     } catch {
       // Storage blocked: the session still works until the page is reloaded.
     }
+    emitChange();
+  },
+  /** Another tab stored a new refresh token: drop this tab's access token and follow it. */
+  adoptStoredSession: () => {
+    sessionId += 1;
+    accessToken = null;
+    emitChange();
   },
   clear: () => {
+    sessionId += 1;
     accessToken = null;
     try {
       window.localStorage.removeItem(REFRESH_TOKEN_KEY);
     } catch {
       // Nothing stored.
     }
+    emitChange();
   }
 };
 

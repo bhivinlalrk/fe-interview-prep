@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within } from 'test/utils';
 import userEvent from '@testing-library/user-event';
 import TodoPage from 'pages/todo/components/TodoPage';
 
@@ -31,6 +31,18 @@ describe('TodoPage', () => {
     expect(listItems()).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'All' }));
     expect(screen.getByRole('checkbox', { name: 'Buy milk' })).toBeChecked();
+  });
+
+  it('shows a validation error instead of adding a blank todo', async () => {
+    const user = userEvent.setup();
+    render(<TodoPage />);
+    await addTodo(user, '   ');
+    expect(await screen.findByText('Enter a title')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Todo list' })).not.toBeInTheDocument();
+
+    await addTodo(user, 'Real task');
+    expect(screen.queryByText('Enter a title')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('New todo')).toHaveValue('');
   });
 
   it('edits a todo and clears completed ones', async () => {

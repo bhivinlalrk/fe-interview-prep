@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen } from 'test/utils';
 import userEvent from '@testing-library/user-event';
 import SearchPage from 'pages/search/components/SearchPage';
 import Highlight from 'pages/search/components/Highlight';

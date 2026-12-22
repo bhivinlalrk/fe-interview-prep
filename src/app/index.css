@@ -1,0 +1,12 @@
+/*
+ * Layer order, lowest priority first:
+ *   Chakra: reset, base, tokens, recipes  (Chakra owns the CSS reset)
+ *   Tailwind: theme, utilities            (no preflight: it would fight Chakra's reset)
+ * So Tailwind utilities override Chakra recipe styles, and Chakra style props
+ * override both. Rule of thumb: Chakra props on Chakra components, Tailwind
+ * classes for layout on plain elements.
+ */
+@layer reset, base, tokens, recipes, theme, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);

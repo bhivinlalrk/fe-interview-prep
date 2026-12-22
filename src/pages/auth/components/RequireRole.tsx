@@ -1,4 +1,7 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link as RouterLink, Outlet } from 'react-router-dom';
+import {
+  Button, EmptyState, Heading, VStack
+} from '@chakra-ui/react';
 import { useAuth } from 'pages/auth/AuthProvider';
 import type { Role } from 'pages/auth/types';
 
@@ -12,11 +15,17 @@ const RequireRole = ({ requiredRole }: RequireRoleProps) => {
 
   if (user?.role !== requiredRole) {
     return (
-      <section role="alert">
-        <h1>Not authorised</h1>
-        <p>This page is only available to admins.</p>
-        <Link to="/account">Back to your account</Link>
-      </section>
+      <EmptyState.Root role="alert">
+        <EmptyState.Content>
+          <VStack textAlign="center">
+            <Heading as="h1" size="xl">Not authorised</Heading>
+            <EmptyState.Description>This page is only available to admins.</EmptyState.Description>
+          </VStack>
+          <Button asChild variant="outline" size="sm">
+            <RouterLink to="/account">Back to your account</RouterLink>
+          </Button>
+        </EmptyState.Content>
+      </EmptyState.Root>
     );
   }
   return <Outlet />;

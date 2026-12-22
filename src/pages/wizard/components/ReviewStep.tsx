@@ -1,4 +1,7 @@
 import { useFormContext } from 'react-hook-form';
+import {
+  Button, DataList, Heading, Stack
+} from '@chakra-ui/react';
 import { COUNTRIES, PLANS } from 'pages/wizard/constants';
 import type { WizardValues } from 'pages/wizard/validate';
 
@@ -42,25 +45,27 @@ const ReviewStep = ({ onEdit }: ReviewStepProps) => {
   ];
 
   return (
-    <div className="wizard__step review">
-      <h2>Review</h2>
+    <Stack gap="5">
+      <Heading as="h2" size="lg">Review</Heading>
       {sections.map((section) => (
-        <section key={section.title} className="review__section" aria-label={section.title}>
-          <header>
-            <h3>{section.title}</h3>
-            <button type="button" onClick={() => onEdit(section.step)} aria-label={`Edit ${section.title}`}>Edit</button>
-          </header>
-          <dl>
+        <section key={section.title} aria-label={section.title} className="border-b border-gray-200 pb-4 last:border-0">
+          <div className="mb-2 flex items-center justify-between">
+            <Heading as="h3" size="sm">{section.title}</Heading>
+            <Button size="xs" variant="ghost" colorPalette="blue" onClick={() => onEdit(section.step)} aria-label={`Edit ${section.title}`}>
+              Edit
+            </Button>
+          </div>
+          <DataList.Root orientation="horizontal" size="sm">
             {section.rows.map(([label, value]) => (
-              <div key={label} className="review__row">
-                <dt>{label}</dt>
-                <dd>{value || '—'}</dd>
-              </div>
+              <DataList.Item key={label}>
+                <DataList.ItemLabel>{label}</DataList.ItemLabel>
+                <DataList.ItemValue>{value || '—'}</DataList.ItemValue>
+              </DataList.Item>
             ))}
-          </dl>
+          </DataList.Root>
         </section>
       ))}
-    </div>
+    </Stack>
   );
 };
 
