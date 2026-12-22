@@ -17,6 +17,14 @@ export const useTodos = () => {
   const visibleTodos = useMemo(() => filterTodos(todos, filter), [todos, filter]);
   const activeCount = useMemo(() => todos.filter((t) => !t.completed).length, [todos]);
 
+  // Stable callbacks: TodoItem is memoised, so new function props on every render
+  // would make every row re-render on every keystroke.
+  const add = useCallback((title: string) => dispatch({ type: 'add', id: crypto.randomUUID(), title }), [dispatch]);
+  const edit = useCallback((id: string, title: string) => dispatch({ type: 'edit', id, title }), [dispatch]);
+  const toggle = useCallback((id: string) => dispatch({ type: 'toggle', id }), [dispatch]);
+  const remove = useCallback((id: string) => dispatch({ type: 'delete', id }), [dispatch]);
+  const clearCompleted = useCallback(() => dispatch({ type: 'clearCompleted' }), [dispatch]);
+
   return {
     todos,
     visibleTodos,
@@ -24,10 +32,10 @@ export const useTodos = () => {
     completedCount: todos.length - activeCount,
     filter,
     setFilter,
-    add: (title: string) => dispatch({ type: 'add', id: crypto.randomUUID(), title }),
-    edit: (id: string, title: string) => dispatch({ type: 'edit', id, title }),
-    toggle: (id: string) => dispatch({ type: 'toggle', id }),
-    remove: (id: string) => dispatch({ type: 'delete', id }),
-    clearCompleted: () => dispatch({ type: 'clearCompleted' })
+    add,
+    edit,
+    toggle,
+    remove,
+    clearCompleted
   };
 };
