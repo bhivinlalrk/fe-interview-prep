@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Input } from '@chakra-ui/react';
 import { useDebouncedValue } from 'common/hooks/useDebouncedValue';
 
 interface TableSearchProps {
@@ -28,11 +29,12 @@ const TableSearch = ({ value, onChange, delayMs = 300 }: TableSearchProps) => {
   }, [value]);
 
   return (
-    <div className="dt-search">
-      <label htmlFor="dt-search-input" className="visually-hidden">Search all columns</label>
-      <input
+    <div className="min-w-52 flex-1">
+      <label htmlFor="dt-search-input" className="sr-only">Search all columns</label>
+      <Input
         id="dt-search-input"
         type="search"
+        size="sm"
         placeholder="Search…"
         value={input}
         onChange={(e) => setInput(e.target.value)}
