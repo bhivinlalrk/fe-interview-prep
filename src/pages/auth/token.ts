@@ -1,4 +1,4 @@
-import { isRecord } from 'common/types';
+import { isTokenPayload } from 'pages/auth/guards';
 import type { TokenPayload } from 'pages/auth/types';
 
 /**
@@ -11,14 +11,6 @@ const toBase64Url = (s: string) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_
 const fromBase64Url = (s: string) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
 
 export const encodePayload = (payload: TokenPayload): string => toBase64Url(JSON.stringify(payload));
-
-const isTokenPayload = (v: unknown): v is TokenPayload => (
-  isRecord(v)
-  && typeof v.sub === 'number'
-  && (v.role === 'admin' || v.role === 'user')
-  && (v.type === 'access' || v.type === 'refresh')
-  && typeof v.exp === 'number'
-);
 
 export const decodeToken = (token: string): TokenPayload | null => {
   const [prefix, body] = token.split('.');

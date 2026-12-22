@@ -10,8 +10,12 @@ import { resetApiClient } from 'pages/auth/apiClient';
 import { AuthProvider } from 'pages/auth/AuthProvider';
 import { REFRESH_TOKEN_KEY } from 'pages/auth/constants';
 import { tokenStore } from 'pages/auth/tokenStore';
+import { preloadPages } from 'test/preloadPages';
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(async () => {
+  server.listen({ onUnhandledRequest: 'error' });
+  await preloadPages();
+});
 afterEach(() => {
   server.resetHandlers();
   tokenStore.clear();

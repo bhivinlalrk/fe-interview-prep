@@ -1,5 +1,5 @@
 import { HttpResponse, delay, http } from 'msw';
-import { isRecord } from 'common/types';
+import { isLoginRequest, isRefreshRequest } from 'pages/auth/guards';
 import { ORDERS, USERS, toPublicUser } from 'mocks/auth/db';
 import { issueToken, verifyToken } from 'mocks/auth/tokens';
 import type { AdminStats } from 'pages/auth/types';
@@ -23,7 +23,7 @@ export const authHandlers = [
   http.post('*/api/auth/login', async ({ request }) => {
     await delay(LATENCY_MS);
     const body: unknown = await request.json().catch(() => null);
-    const user = isRecord(body)
+    const user = isLoginRequest(body)
       ? USERS.find((u) => u.username === body.username && u.password === body.password)
       : undefined;
     if (!user) return unauthorized('Invalid username or password');
@@ -38,9 +38,7 @@ export const authHandlers = [
     mockAuthStats.refreshCalls += 1;
     await delay(LATENCY_MS);
     const body: unknown = await request.json().catch(() => null);
-    const payload = isRecord(body) && typeof body.refreshToken === 'string'
-      ? verifyToken(body.refreshToken, 'refresh')
-      : null;
+    const payload = isRefreshRequest(body) ? verifyToken(body.refreshToken, 'refresh') : null;
     if (!payload) return unauthorized('Refresh token expired or invalid');
     return HttpResponse.json({ accessToken: issueToken(payload.sub, payload.role, 'access') });
   }),

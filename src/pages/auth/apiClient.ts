@@ -1,6 +1,7 @@
-import { isRecord, type TypeGuard } from 'common/types';
+import type { TypeGuard } from 'common/types';
 import { API_PATHS } from 'pages/auth/constants';
 import { ApiError, SessionExpiredError } from 'pages/auth/errors';
+import { isErrorBody, isRefreshResponse } from 'pages/auth/guards';
 import { notifySessionExpired, tokenStore } from 'pages/auth/tokenStore';
 
 /** Visible in the dev panel; the Network tab is the real proof. */
@@ -10,7 +11,7 @@ const toUrl = (path: string) => new URL(path, window.location.origin).toString()
 
 const readMessage = async (res: Response): Promise<string> => {
   const body: unknown = await res.json().catch(() => null);
-  return isRecord(body) && typeof body.message === 'string' ? body.message : `Request failed (${res.status})`;
+  return isErrorBody(body) ? body.message : `Request failed (${res.status})`;
 };
 
 const endSession = () => {
@@ -32,7 +33,7 @@ const requestNewAccessToken = async (): Promise<string> => {
     body: JSON.stringify({ refreshToken })
   });
   const body: unknown = res.ok ? await res.json() : null;
-  if (!isRecord(body) || typeof body.accessToken !== 'string') {
+  if (!isRefreshResponse(body)) {
     endSession();
     throw new SessionExpiredError();
   }

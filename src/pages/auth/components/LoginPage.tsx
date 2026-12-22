@@ -4,20 +4,16 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import {
   Alert, Button, Card, Field, Heading, Input, Stack
 } from '@chakra-ui/react';
-import { isRecord } from 'common/types';
+import { isRedirectState } from 'pages/auth/guards';
 import { useAuth } from 'pages/auth/AuthProvider';
 import { DEMO_ACCOUNTS } from 'pages/auth/constants';
 import { loginSchema, type LoginValues } from 'pages/auth/validate';
 import SessionSplash from 'pages/auth/components/SessionSplash';
 
 /** Router state is untyped (`unknown`), so the "from" location is narrowed before use. */
-const getRedirectTarget = (state: unknown): string => {
-  if (isRecord(state) && isRecord(state.from) && typeof state.from.pathname === 'string') {
-    const search = typeof state.from.search === 'string' ? state.from.search : '';
-    return `${state.from.pathname}${search}`;
-  }
-  return '/account';
-};
+const getRedirectTarget = (state: unknown): string => (
+  isRedirectState(state) ? `${state.from.pathname}${state.from.search}` : '/account'
+);
 
 const LoginPage = () => {
   const { status, expired, login } = useAuth();
