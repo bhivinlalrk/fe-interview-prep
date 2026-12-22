@@ -1,4 +1,5 @@
-import { isRecord } from 'common/types';
+import * as yup from 'yup';
+import { guardFor } from 'common/schema';
 import type { UserRow } from 'pages/table/types';
 
 export const USERS_URL = 'https://dummyjson.com/users?limit=0&select=firstName,lastName,email,age,gender,role,company,address';
@@ -6,20 +7,34 @@ export const USERS_URL = 'https://dummyjson.com/users?limit=0&select=firstName,l
 /** dummyjson has 208 users; each is recombined into this many rows to reach 500+. */
 export const EXPAND_FACTOR = 3;
 
+/** The parts of a dummyjson user the table needs; nested fields are flattened in toUserRow. */
+const apiUserSchema = yup.object({
+  id: yup.number().required(),
+  firstName: yup.string().required(),
+  lastName: yup.string().required(),
+  email: yup.string().required(),
+  age: yup.number().required(),
+  gender: yup.string().required(),
+  role: yup.string().required(),
+  company: yup.object({ department: yup.string().required() }).required(),
+  address: yup.object({ city: yup.string().required() }).required()
+});
+const isApiUser = guardFor(apiUserSchema);
+const isUsersResponse = guardFor(yup.object({ users: yup.array().required() }));
+
 const toUserRow = (v: unknown): UserRow | null => {
-  if (!isRecord(v) || !isRecord(v.company) || !isRecord(v.address)) return null;
-  const {
-    id, firstName, lastName, email, age, gender, role
-  } = v;
-  const { department } = v.company;
-  const { city } = v.address;
-  if (
-    typeof id !== 'number' || typeof firstName !== 'string' || typeof lastName !== 'string'
-    || typeof email !== 'string' || typeof age !== 'number' || typeof gender !== 'string'
-    || typeof role !== 'string' || typeof department !== 'string' || typeof city !== 'string'
-  ) return null;
+  if (!isApiUser(v)) return null;
+  // Explicit fields: strict validation returns the original object, which may carry extra keys.
   return {
-    id, firstName, lastName, email, age, gender, role, department, city
+    id: v.id,
+    firstName: v.firstName,
+    lastName: v.lastName,
+    email: v.email,
+    age: v.age,
+    gender: v.gender,
+    role: v.role,
+    department: v.company.department,
+    city: v.address.city
   };
 };
 
@@ -50,7 +65,7 @@ export const fetchUsers = async (signal: AbortSignal): Promise<UserRow[]> => {
   const res = await fetch(USERS_URL, { signal });
   if (!res.ok) throw new Error(`Could not load users (${res.status})`);
   const body: unknown = await res.json();
-  if (!isRecord(body) || !Array.isArray(body.users)) throw new Error('Unexpected response from server');
+  if (!isUsersResponse(body)) throw new Error('Unexpected response from server');
   const users = body.users.map(toUserRow).filter((u): u is UserRow => u !== null);
   return expandUsers(users, EXPAND_FACTOR);
 };

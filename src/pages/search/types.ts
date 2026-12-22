@@ -1,10 +1,7 @@
-export interface Product {
-  id: number;
-  title: string;
-  category: string;
-  price: number;
-  thumbnail: string;
-}
+import type { InferType } from 'yup';
+import type { productSchema } from 'pages/search/schemas';
+
+export type Product = InferType<typeof productSchema>;
 
 export type SearchState =
   | { status: 'idle' }
