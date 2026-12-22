@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen } from 'test/utils';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { routes } from 'app/routes';
 import { AuthProvider } from 'pages/auth/AuthProvider';
