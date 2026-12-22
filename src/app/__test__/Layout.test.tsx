@@ -2,6 +2,9 @@ import { render, screen } from 'test/utils';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { routes } from 'app/routes';
 import { AuthProvider } from 'pages/auth/AuthProvider';
+import { preloadPages } from 'test/preloadPages';
+
+beforeAll(() => preloadPages());
 
 describe('app shell', () => {
   it('renders the home page inside the layout', () => {
