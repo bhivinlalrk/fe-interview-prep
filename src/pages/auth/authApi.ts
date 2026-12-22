@@ -52,6 +52,7 @@ export const login = async (username: string, password: string): Promise<User> =
   return body.user;
 };
 
-export const fetchMe = () => apiFetch(API_PATHS.me, isUser);
-export const fetchOrders = () => apiFetch(API_PATHS.orders, isOrderList);
-export const fetchAdminStats = () => apiFetch(API_PATHS.adminStats, isAdminStats);
+// `signal` lets a component cancel its request when it unmounts.
+export const fetchMe = (signal?: AbortSignal) => apiFetch(API_PATHS.me, isUser, { signal });
+export const fetchOrders = (signal?: AbortSignal) => apiFetch(API_PATHS.orders, isOrderList, { signal });
+export const fetchAdminStats = (signal?: AbortSignal) => apiFetch(API_PATHS.adminStats, isAdminStats, { signal });

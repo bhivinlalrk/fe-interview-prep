@@ -36,11 +36,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Restore the session after a reload.
   useEffect(() => {
     if (!tokenStore.getRefreshToken()) return undefined;
-    let active = true;
-    fetchMe()
-      .then((user) => { if (active) setState({ status: 'authenticated', user, expired: false }); })
-      .catch(() => { if (active) setState(ANONYMOUS); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    fetchMe(controller.signal)
+      .then((user) => { if (!controller.signal.aborted) setState({ status: 'authenticated', user, expired: false }); })
+      .catch(() => { if (!controller.signal.aborted) setState(ANONYMOUS); });
+    return () => controller.abort();
   }, []);
 
   // A failed refresh anywhere in the app logs the user out here.

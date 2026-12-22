@@ -79,3 +79,19 @@ describe('tokenStore subscription', () => {
     expect(listener).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('request cancellation', () => {
+  it('aborts a request without cancelling the shared refresh other requests wait on', async () => {
+    await login('user', 'user123');
+    tokenStore.setAccessToken(issueToken(2, 'user', 'access', EXPIRED));
+    const controller = new AbortController();
+
+    const cancelled = fetchOrders(controller.signal);
+    const other = fetchMe();
+    controller.abort();
+
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(other).resolves.toMatchObject({ username: 'user' });
+    expect(mockAuthStats.refreshCalls).toBe(1);
+  });
+});

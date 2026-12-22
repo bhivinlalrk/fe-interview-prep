@@ -56,6 +56,8 @@ export const refreshAccessToken = (): Promise<string> => {
 /**
  * fetch + bearer token + transparent recovery from an expired access token:
  * on 401 it refreshes (shared) and retries the request once.
+ * `init.signal` aborts this request (and its retry) but never the shared refresh,
+ * because other requests may be waiting on that refresh.
  */
 export const apiFetch = async <T>(path: string, isValid: TypeGuard<T>, init: RequestInit = {}): Promise<T> => {
   const send = (token: string | null) => fetch(toUrl(path), {
