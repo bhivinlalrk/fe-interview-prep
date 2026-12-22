@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import {
+  Alert, Button, Card, Heading
+} from '@chakra-ui/react';
 import { usePersistentState } from 'common/hooks/usePersistentState';
 import { submitRegistration, type RegistrationResult } from 'pages/wizard/api';
 import { REVIEW_STEP, STORAGE_KEYS } from 'pages/wizard/constants';
@@ -15,7 +18,6 @@ import PersonalStep from 'pages/wizard/components/PersonalStep';
 import PreferencesStep from 'pages/wizard/components/PreferencesStep';
 import ReviewStep from 'pages/wizard/components/ReviewStep';
 import StepIndicator from 'pages/wizard/components/StepIndicator';
-import 'pages/wizard/wizard.css';
 
 const STEP_COMPONENTS = [PersonalStep, AddressStep, PreferencesStep];
 
@@ -57,12 +59,17 @@ const WizardPage = () => {
 
   if (result) {
     return (
-      <section className="wizard">
-        <div className="wizard__success" role="status">
-          <h1>Registration complete</h1>
-          <p>{`Thanks! A confirmation was sent to ${result.email}.`}</p>
-          <button type="button" onClick={() => setResult(null)}>Register someone else</button>
-        </div>
+      <section className="mx-auto max-w-xl">
+        <Alert.Root status="success" role="status" variant="subtle" p="5">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title asChild><h1>Registration complete</h1></Alert.Title>
+            <Alert.Description>{`Thanks! A confirmation was sent to ${result.email}.`}</Alert.Description>
+            <Button mt="3" size="sm" variant="outline" alignSelf="flex-start" onClick={() => setResult(null)}>
+              Register someone else
+            </Button>
+          </Alert.Content>
+        </Alert.Root>
       </section>
     );
   }
@@ -70,31 +77,39 @@ const WizardPage = () => {
   const CurrentStep = STEP_COMPONENTS[step];
 
   return (
-    <section className="wizard">
-      <h1>Registration</h1>
+    <section className="mx-auto max-w-xl">
+      <Heading as="h1" size="2xl" mb="4">Registration</Heading>
       <StepIndicator current={step} />
       <FormProvider {...methods}>
-        <form
-          noValidate
-          onSubmit={(e) => {
-            if (step === REVIEW_STEP) {
-              handleSubmit(onSubmit)(e);
-            } else {
-              e.preventDefault(); // Enter on a field means "Next"
-              goNext();
-            }
-          }}
-        >
-          {CurrentStep ? <CurrentStep /> : <ReviewStep onEdit={setStep} />}
-          <div className="wizard__actions">
-            {step > 0 && (
-              <button type="button" onClick={() => setStep(step - 1)} disabled={isSubmitting}>Back</button>
-            )}
-            {step < REVIEW_STEP
-              ? <button type="submit">Next</button>
-              : <button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Submitting…' : 'Submit'}</button>}
-          </div>
-        </form>
+        <Card.Root asChild>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              if (step === REVIEW_STEP) {
+                handleSubmit(onSubmit)(e);
+              } else {
+                e.preventDefault(); // Enter on a field means "Next"
+                goNext();
+              }
+            }}
+          >
+            <Card.Body>
+              {CurrentStep ? <CurrentStep /> : <ReviewStep onEdit={setStep} />}
+            </Card.Body>
+            <Card.Footer className="flex justify-between">
+              {step > 0 ? (
+                <Button variant="outline" onClick={() => setStep(step - 1)} disabled={isSubmitting}>Back</Button>
+              ) : <span />}
+              {step < REVIEW_STEP
+                ? <Button type="submit" colorPalette="blue">Next</Button>
+                : (
+                  <Button type="submit" colorPalette="blue" disabled={isSubmitting}>
+                    {isSubmitting ? 'Submitting…' : 'Submit'}
+                  </Button>
+                )}
+            </Card.Footer>
+          </form>
+        </Card.Root>
       </FormProvider>
     </section>
   );

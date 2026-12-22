@@ -1,33 +1,30 @@
+import { Progress, Text } from '@chakra-ui/react';
 import { STEPS } from 'pages/wizard/constants';
 
 interface StepIndicatorProps {
   current: number;
 }
 
+const stepClass = (i: number, current: number) => {
+  if (i < current) return 'text-gray-700';
+  if (i === current) return 'font-semibold text-blue-700';
+  return 'text-gray-400';
+};
+
 const StepIndicator = ({ current }: StepIndicatorProps) => (
-  <nav aria-label="Registration progress" className="steps">
-    <p className="steps__label">{`Step ${current + 1} of ${STEPS.length}`}</p>
-    <div
-      className="steps__bar"
-      role="progressbar"
-      aria-label="Registration progress"
-      aria-valuemin={1}
-      aria-valuemax={STEPS.length}
-      aria-valuenow={current + 1}
-    >
-      <div className="steps__fill" style={{ width: `${((current + 1) / STEPS.length) * 100}%` }} />
-    </div>
-    <ol className="steps__list">
-      {STEPS.map((label, i) => {
-        let state = 'upcoming';
-        if (i < current) state = 'done';
-        else if (i === current) state = 'current';
-        return (
-          <li key={label} className={`steps__item steps__item--${state}`} aria-current={i === current ? 'step' : undefined}>
-            {label}
-          </li>
-        );
-      })}
+  <nav aria-label="Registration progress" className="mb-5 space-y-2">
+    <Text textStyle="sm" color="fg.muted">{`Step ${current + 1} of ${STEPS.length}`}</Text>
+    <Progress.Root value={current + 1} min={0} max={STEPS.length} size="sm" colorPalette="blue" aria-label="Registration progress">
+      <Progress.Track>
+        <Progress.Range />
+      </Progress.Track>
+    </Progress.Root>
+    <ol className="flex justify-between text-sm">
+      {STEPS.map((label, i) => (
+        <li key={label} className={stepClass(i, current)} aria-current={i === current ? 'step' : undefined}>
+          {label}
+        </li>
+      ))}
     </ol>
   </nav>
 );
