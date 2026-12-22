@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode
 } from 'react';
 import { fetchMe, login as loginRequest } from 'pages/auth/authApi';
 import { REFRESH_TOKEN_KEY } from 'pages/auth/constants';
@@ -33,39 +33,60 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     tokenStore.getRefreshToken() ? { status: 'restoring', user: null, expired: false } : ANONYMOUS
   ));
 
-  // Restore the session after a reload.
-  useEffect(() => {
-    if (!tokenStore.getRefreshToken()) return undefined;
+  // Loads the user for the stored refresh token. Starting a new restore aborts
+  // the previous one, so only the latest result is applied.
+  const restoreRef = useRef<AbortController | null>(null);
+  const restore = useCallback(() => {
+    restoreRef.current?.abort();
     const controller = new AbortController();
+    restoreRef.current = controller;
     fetchMe(controller.signal)
       .then((user) => { if (!controller.signal.aborted) setState({ status: 'authenticated', user, expired: false }); })
       .catch(() => { if (!controller.signal.aborted) setState(ANONYMOUS); });
-    return () => controller.abort();
   }, []);
+
+  // Restore the session after a reload.
+  useEffect(() => {
+    if (tokenStore.getRefreshToken()) restore();
+    return () => restoreRef.current?.abort();
+  }, [restore]);
 
   // A failed refresh anywhere in the app logs the user out here.
   useEffect(() => onSessionExpired(() => {
     setState({ status: 'anonymous', user: null, expired: true });
   }), []);
 
-  // Logging out in another tab removes the refresh token: follow it.
+  // Follow other tabs. Logging out there removes the refresh token (or
+  // `localStorage.clear()` wipes everything: key is null). Logging in there,
+  // possibly as someone else, stores a new one: drop our access token and
+  // load the user that token belongs to.
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === REFRESH_TOKEN_KEY && e.newValue === null) {
+      if (e.key !== null && e.key !== REFRESH_TOKEN_KEY) return;
+      if (!tokenStore.getRefreshToken()) {
+        restoreRef.current?.abort();
         tokenStore.clear();
         setState(ANONYMOUS);
+        return;
+      }
+      if (e.key === REFRESH_TOKEN_KEY && e.newValue !== e.oldValue) {
+        tokenStore.adoptStoredSession();
+        setState({ status: 'restoring', user: null, expired: false });
+        restore();
       }
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  }, [restore]);
 
   const login = useCallback(async (username: string, password: string) => {
     const user = await loginRequest(username, password);
+    restoreRef.current?.abort(); // an older restore must not overwrite this login
     setState({ status: 'authenticated', user, expired: false });
   }, []);
 
   const logout = useCallback(() => {
+    restoreRef.current?.abort();
     tokenStore.clear();
     setState(ANONYMOUS);
   }, []);

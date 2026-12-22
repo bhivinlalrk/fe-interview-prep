@@ -19,7 +19,19 @@ const endSession = () => {
   notifySessionExpired();
 };
 
-const requestNewAccessToken = async (): Promise<string> => {
+/** Statuses that mean the refresh token itself is bad, so the session is over. */
+const REJECTED_REFRESH = new Set([400, 401, 403]);
+
+/**
+ * The session changed (logout, a new login, another tab) while we were waiting.
+ * Whatever we got belongs to the old session: drop it, and leave the new
+ * session alone (no endSession, which would log it out).
+ */
+const assertSameSession = (session: number) => {
+  if (tokenStore.getSessionId() !== session) throw new SessionExpiredError();
+};
+
+const requestNewAccessToken = async (session: number): Promise<string> => {
   const refreshToken = tokenStore.getRefreshToken();
   if (!refreshToken) {
     endSession();
@@ -32,26 +44,38 @@ const requestNewAccessToken = async (): Promise<string> => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken })
   });
-  const body: unknown = res.ok ? await res.json() : null;
-  if (!isRefreshResponse(body)) {
+  assertSameSession(session);
+  if (REJECTED_REFRESH.has(res.status)) {
     endSession();
     throw new SessionExpiredError();
   }
+  // A 5xx is the server's problem, not the session's: report it and stay logged in.
+  if (!res.ok) throw new ApiError(res.status, await readMessage(res));
+  const body: unknown = await res.json().catch(() => null);
+  assertSameSession(session);
+  if (!isRefreshResponse(body)) throw new ApiError(res.status, 'Unexpected response from server');
   tokenStore.setAccessToken(body.accessToken);
   return body.accessToken;
 };
 
-let refreshPromise: Promise<string> | null = null;
+let inFlight: { session: number; promise: Promise<string> } | null = null;
 
 /**
- * Single-flight refresh: while one refresh is running, every caller gets the
- * same promise, so N requests failing together cause exactly one refresh call.
+ * Single-flight refresh: while one refresh is running, every caller in the same
+ * session gets the same promise, so N requests failing together cause exactly
+ * one refresh call. A refresh from an older session is never shared.
  */
 export const refreshAccessToken = (): Promise<string> => {
-  if (!refreshPromise) {
-    refreshPromise = requestNewAccessToken().finally(() => { refreshPromise = null; });
-  }
-  return refreshPromise;
+  const session = tokenStore.getSessionId();
+  if (inFlight?.session === session) return inFlight.promise;
+  const current = {
+    session,
+    promise: requestNewAccessToken(session).finally(() => {
+      if (inFlight === current) inFlight = null;
+    })
+  };
+  inFlight = current;
+  return current.promise;
 };
 
 /**
@@ -61,14 +85,16 @@ export const refreshAccessToken = (): Promise<string> => {
  * because other requests may be waiting on that refresh.
  */
 export const apiFetch = async <T>(path: string, isValid: TypeGuard<T>, init: RequestInit = {}): Promise<T> => {
-  const send = (token: string | null) => fetch(toUrl(path), {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init.headers,
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    }
-  });
+  const session = tokenStore.getSessionId();
+  const send = (token: string | null) => {
+    // `new Headers` accepts every HeadersInit form (object, Headers, [key, value][]);
+    // spreading would silently drop the last two.
+    const headers = new Headers(init.headers);
+    // Only when there is a body: a JSON content type on a GET forces a CORS preflight.
+    if (init.body != null && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return fetch(toUrl(path), { ...init, headers });
+  };
 
   let token = tokenStore.getAccessToken();
   // After a reload only the refresh token survives: get an access token first.
@@ -76,18 +102,20 @@ export const apiFetch = async <T>(path: string, isValid: TypeGuard<T>, init: Req
 
   let res = await send(token);
   if (res.status === 401) {
+    assertSameSession(session);
     const current = tokenStore.getAccessToken();
     // If another request already refreshed while this one was in flight, reuse its token.
     const fresh = current && current !== token ? current : await refreshAccessToken();
     res = await send(fresh);
     if (res.status === 401) {
+      assertSameSession(session);
       endSession();
       throw new SessionExpiredError();
     }
   }
 
   if (!res.ok) throw new ApiError(res.status, await readMessage(res));
-  const body: unknown = await res.json();
+  const body: unknown = await res.json().catch(() => null);
   if (!isValid(body)) throw new ApiError(res.status, 'Unexpected response from server');
   return body;
 };
@@ -96,6 +124,6 @@ export { ApiError, SessionExpiredError };
 
 /** For tests: forget any in-flight refresh between cases. */
 export const resetApiClient = () => {
-  refreshPromise = null;
+  inFlight = null;
   authDiagnostics.refreshCalls = 0;
 };

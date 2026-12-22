@@ -1,8 +1,12 @@
+import { http, HttpResponse } from 'msw';
 import { mockAuthStats } from 'mocks/auth/handlers';
 import { issueToken } from 'mocks/auth/tokens';
 import { server } from 'mocks/server';
-import { resetApiClient, SessionExpiredError } from 'pages/auth/apiClient';
-import { REFRESH_TOKEN_KEY } from 'pages/auth/constants';
+import {
+  ApiError, apiFetch, refreshAccessToken, resetApiClient, SessionExpiredError
+} from 'pages/auth/apiClient';
+import { API_PATHS, REFRESH_TOKEN_KEY } from 'pages/auth/constants';
+import { isUser } from 'pages/auth/guards';
 import {
   fetchAdminStats, fetchMe, fetchOrders, login
 } from 'pages/auth/authApi';
@@ -93,5 +97,75 @@ describe('request cancellation', () => {
     await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
     await expect(other).resolves.toMatchObject({ username: 'user' });
     expect(mockAuthStats.refreshCalls).toBe(1);
+  });
+});
+
+describe('refresh failures', () => {
+  it('stays logged in when the refresh fails with a server error', async () => {
+    await login('user', 'user123');
+    tokenStore.setAccessToken(issueToken(2, 'user', 'access', EXPIRED));
+    server.use(http.post('*/api/auth/refresh', () => HttpResponse.json({ message: 'Down for maintenance' }, { status: 503 }), { once: true }));
+    const expired = vi.fn();
+    const unsubscribe = onSessionExpired(expired);
+
+    const error: unknown = await fetchMe().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).not.toBeInstanceOf(SessionExpiredError);
+    expect(error).toMatchObject({ status: 503, message: 'Down for maintenance' });
+    expect(expired).not.toHaveBeenCalled();
+    expect(tokenStore.getRefreshToken()).not.toBeNull();
+    // Once the server is back, the next request recovers on its own.
+    await expect(fetchMe()).resolves.toMatchObject({ username: 'user' });
+    unsubscribe();
+  });
+});
+
+describe('session changes during a refresh', () => {
+  it('drops the refresh result when the user logs out mid-refresh', async () => {
+    await login('user', 'user123');
+    tokenStore.setAccessToken(issueToken(2, 'user', 'access', EXPIRED));
+    const expired = vi.fn();
+    const unsubscribe = onSessionExpired(expired);
+
+    const refresh = refreshAccessToken();
+    tokenStore.clear(); // logout while the refresh is in flight
+
+    await expect(refresh).rejects.toBeInstanceOf(SessionExpiredError);
+    expect(tokenStore.getAccessToken()).toBeNull();
+    expect(expired).not.toHaveBeenCalled(); // the user logged out; nothing expired
+    unsubscribe();
+  });
+
+  it('keeps a new login when an older refresh finishes after it', async () => {
+    await login('user', 'user123');
+    tokenStore.setAccessToken(issueToken(2, 'user', 'access', EXPIRED));
+    const admin = {
+      accessToken: issueToken(1, 'admin', 'access'),
+      refreshToken: issueToken(1, 'admin', 'refresh')
+    };
+
+    const stale = refreshAccessToken();
+    tokenStore.setSession(admin); // someone logs in as admin meanwhile
+
+    await expect(stale).rejects.toBeInstanceOf(SessionExpiredError);
+    expect(tokenStore.getAccessToken()).toBe(admin.accessToken);
+    expect(tokenStore.getRefreshToken()).toBe(admin.refreshToken);
+    await expect(fetchMe()).resolves.toMatchObject({ username: 'admin' });
+  });
+});
+
+describe('request headers', () => {
+  it('keeps headers passed as a Headers object and adds no content type to a GET', async () => {
+    await login('user', 'user123');
+    let seen: Headers | null = null;
+    server.use(http.get('*/api/me', ({ request }) => { seen = request.headers; }, { once: true }));
+
+    await apiFetch(API_PATHS.me, isUser, { headers: new Headers({ 'X-Trace-Id': 'abc' }) });
+
+    const headers = seen as Headers | null;
+    expect(headers?.get('x-trace-id')).toBe('abc');
+    expect(headers?.get('authorization')).toMatch(/^Bearer /);
+    expect(headers?.has('content-type')).toBe(false);
   });
 });
