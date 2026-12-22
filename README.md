@@ -27,6 +27,17 @@ Vite, React 18, React Router 6, react-hook-form + yup, Vitest, Testing Library, 
 | 2 | Live Search | `/search` | [#2](https://github.com/bhivinlalrk/fe-interview-prep/pull/2) |
 | 3 | Registration Wizard | `/wizard` | [#3](https://github.com/bhivinlalrk/fe-interview-prep/pull/3) |
 | 4 | Data Table | `/table` | [#4](https://github.com/bhivinlalrk/fe-interview-prep/pull/4) |
-| 5 | Login & Session Handling | `/login` | |
+| 5 | Login & Session Handling | `/login`, `/account`, `/admin` | [#5](https://github.com/bhivinlalrk/fe-interview-prep/pull/5) |
+
+### Q5 demo accounts
+
+The backend is mocked with [MSW](https://mswjs.io/) in a service worker, so its calls appear in the Network tab. The access token lives 30 s and the refresh token 10 min.
+
+| Username | Password | Role |
+| --- | --- | --- |
+| `admin` | `admin123` | admin |
+| `user` | `user123` | user |
+
+On `/account`, **Expire access token now** followed by **Fire 3 parallel requests** shows the single refresh call without waiting 30 seconds.
 
 **Video:**
