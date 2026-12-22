@@ -1,0 +1,6 @@
+export interface NavItem {
+  to: string;
+  label: string;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [];
