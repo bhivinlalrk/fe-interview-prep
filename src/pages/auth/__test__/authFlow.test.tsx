@@ -46,9 +46,23 @@ describe('auth flow', () => {
     const user = userEvent.setup();
     renderApp('/login');
     await user.type(screen.getByLabelText('Username'), 'admin');
-    await user.type(screen.getByLabelText('Password'), 'nope');
+    await user.type(screen.getByLabelText('Password'), 'wrong-password');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password');
+  });
+
+  it('validates the fields before calling the server', async () => {
+    const user = userEvent.setup();
+    renderApp('/login');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByText('Username is required')).toBeInTheDocument();
+    expect(screen.getByText('Password is required')).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toHaveFocus();
+
+    await user.type(screen.getByLabelText('Username'), 'admin');
+    await user.type(screen.getByLabelText('Password'), '123');
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByText('Password must be at least 6 characters')).toBeInTheDocument();
   });
 
   it('hides the admin page from non-admins', async () => {

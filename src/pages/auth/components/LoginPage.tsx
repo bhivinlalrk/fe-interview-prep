@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
 import {
   Alert, Button, Card, Field, Heading, Input, Stack
 } from '@chakra-ui/react';
 import { isRecord } from 'common/types';
 import { useAuth } from 'pages/auth/AuthProvider';
 import { DEMO_ACCOUNTS } from 'pages/auth/constants';
+import { loginSchema, type LoginValues } from 'pages/auth/validate';
 import SessionSplash from 'pages/auth/components/SessionSplash';
 
 /** Router state is untyped (`unknown`), so the "from" location is narrowed before use. */
@@ -18,33 +20,40 @@ const getRedirectTarget = (state: unknown): string => {
 };
 
 const LoginPage = () => {
-  const {
-    status, expired, login
-  } = useAuth();
+  const { status, expired, login } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const redirectTo = getRedirectTarget(location.state);
 
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const {
+    register, handleSubmit, setValue, setError, formState: { errors, isSubmitting }
+  } = useForm<LoginValues>({
+    resolver: yupResolver(loginSchema),
+    defaultValues: { username: '', password: '' },
+    mode: 'onTouched'
+  });
 
   if (status === 'restoring') return <SessionSplash />;
-  if (status === 'authenticated' && !submitting) return <Navigate to={redirectTo} replace />;
+  // While submitting, the submit handler does the redirect itself.
+  if (status === 'authenticated' && !isSubmitting) return <Navigate to={redirectTo} replace />;
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
+  // `values` has already passed the yup schema (username is trimmed).
+  const onSubmit = async (values: LoginValues) => {
     try {
-      await login(username.trim(), password);
+      await login(values.username, values.password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
-      setSubmitting(false);
+      // A server-side failure isn't tied to one field, so it goes on the form root.
+      setError('root.server', { message: err instanceof Error ? err.message : 'Login failed' });
     }
   };
+
+  const fillDemo = (username: string, password: string) => {
+    setValue('username', username, { shouldValidate: true });
+    setValue('password', password, { shouldValidate: true });
+  };
+
+  const serverError = errors.root?.server?.message;
 
   return (
     <section className="mx-auto max-w-sm space-y-4">
@@ -56,25 +65,27 @@ const LoginPage = () => {
         </Alert.Root>
       )}
       <Card.Root asChild>
-        <form onSubmit={handleSubmit} noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <Card.Body>
             <Stack gap="4">
-              <Field.Root required>
+              <Field.Root invalid={Boolean(errors.username)}>
                 <Field.Label>Username</Field.Label>
-                <Input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
+                <Input autoComplete="username" {...register('username')} />
+                <Field.ErrorText role="alert">{errors.username?.message}</Field.ErrorText>
               </Field.Root>
-              <Field.Root required>
+              <Field.Root invalid={Boolean(errors.password)}>
                 <Field.Label>Password</Field.Label>
-                <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input type="password" autoComplete="current-password" {...register('password')} />
+                <Field.ErrorText role="alert">{errors.password?.message}</Field.ErrorText>
               </Field.Root>
-              {error && (
+              {serverError && (
                 <Alert.Root status="error" role="alert" size="sm">
                   <Alert.Indicator />
-                  <Alert.Title>{error}</Alert.Title>
+                  <Alert.Title>{serverError}</Alert.Title>
                 </Alert.Root>
               )}
-              <Button type="submit" colorPalette="blue" width="full" disabled={submitting || !username || !password}>
-                {submitting ? 'Logging in…' : 'Log in'}
+              <Button type="submit" colorPalette="blue" width="full" disabled={isSubmitting}>
+                {isSubmitting ? 'Logging in…' : 'Log in'}
               </Button>
             </Stack>
           </Card.Body>
@@ -91,7 +102,7 @@ const LoginPage = () => {
             color="colorPalette.fg"
             display="block"
             px="0"
-            onClick={() => { setUsername(a.username); setPassword(a.password); }}
+            onClick={() => fillDemo(a.username, a.password)}
           >
             {`${a.label} (${a.username} / ${a.password})`}
           </Button>
