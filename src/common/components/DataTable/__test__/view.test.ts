@@ -14,9 +14,15 @@ const rows: Row[] = Array.from({ length: 30 }, (_, i) => ({
 }));
 
 const columns: ColumnDef<Row>[] = [
-  { key: 'name', header: 'Name', accessor: (r) => r.name, sortable: true },
-  { key: 'age', header: 'Age', accessor: (r) => r.age, sortable: true },
-  { key: 'team', header: 'Team', accessor: (r) => r.team, filter: { type: 'select' } }
+  {
+    key: 'name', header: 'Name', accessor: (r) => r.name, sortable: true
+  },
+  {
+    key: 'age', header: 'Age', accessor: (r) => r.age, sortable: true
+  },
+  {
+    key: 'team', header: 'Team', accessor: (r) => r.team, filter: { type: 'select' }
+  }
 ];
 
 describe('sorting', () => {
@@ -44,7 +50,9 @@ describe('filtering, search and pagination', () => {
   });
 
   it('paginates and clamps a page that is out of range', () => {
-    expect(applyView(rows, columns, { ...DEFAULT_VIEW, page: 3 })).toMatchObject({ page: 3, pageCount: 3, from: 21, to: 30 });
+    expect(applyView(rows, columns, { ...DEFAULT_VIEW, page: 3 })).toMatchObject({
+      page: 3, pageCount: 3, from: 21, to: 30
+    });
     expect(applyView(rows, columns, { ...DEFAULT_VIEW, page: 99 }).page).toBe(3);
   });
 
